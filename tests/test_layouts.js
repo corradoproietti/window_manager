@@ -1351,7 +1351,28 @@ print('=== 4m. Regression Tests for Fullscreen TabGroups, State Helpers, Chained
         } catch (e) {}
     }
 
-    print('  [OK] Features 1, 3, 4, 7 + Button Layout Strip & Persistence');
+    // LayoutSelectorPopup HiDPI regression checks (avoid unscaled Clutter px dimensions)
+    {
+        let [, overlaysBytes] = GLib.file_get_contents('cinnawm@corradoproietti/overlays.js');
+        let overlaysSrc = ByteArray.toString(overlaysBytes);
+        let popupIdx = overlaysSrc.indexOf('class LayoutSelectorPopup');
+        assert(popupIdx !== -1, 'LayoutSelectorPopup class must exist in overlays.js');
+        let popupSrc = overlaysSrc.slice(popupIdx);
+        assert(!/\b(width|height)\s*:\s*\d+/.test(popupSrc),
+            'LayoutSelectorPopup must not hardcode unscaled Clutter width/height pixel values');
+        assert(popupSrc.includes('global.ui_scale'),
+            'LayoutSelectorPopup.open must scale positioning margins and fallbacks with global.ui_scale');
+
+        let [, cssBytes] = GLib.file_get_contents('cinnawm@corradoproietti/stylesheet.css');
+        let cssSrc = ByteArray.toString(cssBytes);
+        let itemRuleMatch = cssSrc.match(/\.cinnawm-selector-item\s*\{([^}]*)\}/);
+        assert(itemRuleMatch !== null, '.cinnawm-selector-item rule must exist in stylesheet.css');
+        let padMatch = itemRuleMatch[1].match(/padding\s*:\s*([^;]+);/);
+        assert(padMatch !== null && !/^0(?:px|em|pt)?\b/.test(padMatch[1].trim()),
+            '.cinnawm-selector-item must define non-zero vertical padding so selection box always wraps content on HiDPI');
+    }
+
+    print('  [OK] Features 1, 3, 4, 7 + Button Layout Strip, Persistence & LayoutSelectorPopup HiDPI');
 }
 
 print('=== 5. Syntax-Checking All Extension Modules ===');

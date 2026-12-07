@@ -487,7 +487,8 @@ class LayoutSelectorPopup {
 
         this.itemsContainer = new St.BoxLayout({
             style_class: 'cinnawm-selector-items',
-            vertical: true
+            vertical: true,
+            x_expand: true
         });
         this.menuBox.add_child(this.itemsContainer);
 
@@ -538,20 +539,18 @@ class LayoutSelectorPopup {
                 style_class: isSelected
                     ? 'cinnawm-selector-item selected'
                     : 'cinnawm-selector-item',
-                width: 236,
-                height: 26,
                 reactive: true,
                 can_focus: true,
                 track_hover: true,
                 x_expand: true,
                 x_fill: true,
+                y_fill: false,
                 x_align: St.Align.START,
                 y_align: St.Align.MIDDLE
             });
 
             let row = new St.BoxLayout({
                 vertical: false,
-                width: 216,
                 x_expand: true,
                 y_align: Clutter.ActorAlign.CENTER
             });
@@ -608,25 +607,38 @@ class LayoutSelectorPopup {
         this.backdrop.set_size(monitor.width, monitor.height);
         this.backdrop.show();
 
-        let [, menuW] = this.menuBox.get_preferred_width(-1);
-        let [, menuH] = this.menuBox.get_preferred_height(-1);
-        menuW = Math.max(210, menuW);
-        menuH = Math.max(120, menuH);
+        let uiScale = (typeof global !== 'undefined' && Number.isFinite(global.ui_scale) && global.ui_scale > 0)
+            ? global.ui_scale
+            : 1;
+        this.menuBox.ensure_style();
 
-        let targetX = monitor.x + monitor.width - menuW - 12;
-        let targetY = monitor.y + 38;
+        let [, menuW] = this.menuBox.get_preferred_width(-1);
+        let [, menuH] = this.menuBox.get_preferred_height(menuW);
+        menuW = Math.max(Math.round(210 * uiScale), Math.ceil(menuW));
+        menuH = Math.max(Math.round(120 * uiScale), Math.ceil(menuH));
+
+        let edgeMargin = Math.round(8 * uiScale);
+        let targetX = monitor.x + monitor.width - menuW - Math.round(12 * uiScale);
+        let targetY = monitor.y + Math.round(38 * uiScale);
 
         if (anchorActor) {
             let [ax, ay] = anchorActor.get_transformed_position();
             let [aw, ah] = anchorActor.get_transformed_size();
             targetX = Math.round(ax + aw / 2 - menuW / 2);
-            targetX = Math.max(monitor.x + 8, Math.min(monitor.x + monitor.width - menuW - 8, targetX));
+            targetX = Math.max(
+                monitor.x + edgeMargin,
+                Math.min(monitor.x + monitor.width - menuW - edgeMargin, targetX)
+            );
 
             if (ay > monitor.y + monitor.height / 2) {
-                targetY = Math.max(monitor.y + 8, Math.round(ay - menuH - 8));
+                targetY = Math.round(ay - menuH - Math.round(8 * uiScale));
             } else {
-                targetY = Math.round(ay + ah + 6);
+                targetY = Math.round(ay + ah + Math.round(6 * uiScale));
             }
+            targetY = Math.max(
+                monitor.y + edgeMargin,
+                Math.min(monitor.y + monitor.height - menuH - edgeMargin, targetY)
+            );
         }
 
         this.menuBox.set_position(targetX - monitor.x, targetY - monitor.y);
